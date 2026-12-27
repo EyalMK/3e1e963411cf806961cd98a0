@@ -27,9 +27,15 @@
       const data=new Uint8Array(await response.arrayBuffer())
       const compressed=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12)},key,data.subarray(12))
       const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))
-      const page=await new Response(stream).text()
+      const reader=stream.getReader()
+      const utf8=new TextDecoder()
       document.open()
-      document.write(page)
+      for(;;){
+        const {done,value}=await reader.read()
+        if(done)break
+        document.write(utf8.decode(value,{stream:true}))
+      }
+      document.write(utf8.decode())
       document.close()
     }
     window.addEventListener('hashchange',()=>location.reload())
